@@ -136,12 +136,33 @@ const LAYOUT_PROBE = `(() => {
     else px = parseFloat(getComputedStyle(el).fontSize);
     if (px < 13.5) small.push(nameOf(el) + ' "' + el.textContent.trim().slice(0, 16) + '" ' + px.toFixed(1) + 'px');
   }
+  // SVG 글자가 그림 밖으로 나가거나(범례·값 글자 잘림) 다른 글자와 겹치는 곳. 겹침은 작은 쪽 넓이의 25% 넘게 덮일 때만 센다.
+  const svgOut = [], svgHit = [];
+  for (const svg of document.querySelectorAll('svg')) {
+    if (svg.closest('.lightbox') || !visible(svg) || svg.parentElement?.closest('svg')) continue;
+    const s = svg.getBoundingClientRect();
+    const boxes = [];
+    for (const t of svg.querySelectorAll('text')) {
+      if (!visible(t) || !t.textContent.trim()) continue;
+      const r = t.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.left < s.left - 2 || r.right > s.right + 2 || r.top < s.top - 2 || r.bottom > s.bottom + 2) svgOut.push('"' + t.textContent.trim().slice(0, 20) + '"');
+      boxes.push([r, t.textContent.trim().slice(0, 16)]);
+    }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const [a, an] = boxes[i], [b, bn] = boxes[j];
+      const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ix <= 0 || iy <= 0) continue;
+      if (ix * iy > 0.25 * Math.min(a.width * a.height, b.width * b.height)) svgHit.push('"' + an + '" ↔ "' + bn + '"');
+    }
+  }
   return {
     scrollWidth: document.documentElement.scrollWidth, vw,
     height: Math.ceil(document.documentElement.scrollHeight),
     over: over.slice(0, 8), clipped: clipped.slice(0, 8),
     cellOver: cellOver.slice(0, 8), cellOverCount: cellOver.length,
     small: small.slice(0, 8), smallCount: small.length,
+    svgOut: svgOut.slice(0, 8), svgOutCount: svgOut.length, svgHit: svgHit.slice(0, 8), svgHitCount: svgHit.length,
     font: document.fonts.check('700 20px Pretendard') && [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Pretendard' && f.status === 'loaded'),
     brokenImgs: [...document.images].filter(i => i.getAttribute('src') && i.complete && i.naturalWidth === 0).map(i => (i.currentSrc || i.src).slice(0, 80)),
   };
@@ -223,6 +244,8 @@ for (const accent of args.motion ? [] : accents) {
 
     const probe = await evaluate(LAYOUT_PROBE);
     // 긴 문서는 브라우저 한계(약 16000px)에 걸리지 않게 12000px 조각으로 나눠 찍는다: 이름_폭.png, 이름_폭_2.png …
+    // 틀의 scroll-behavior: smooth 를 끄지 않으면 scrollTo 가 애니메이션으로 움직이는 동안 찍혀 두 번째 조각이 문서 맨 위를 다시 찍는다.
+    await evaluate(`document.documentElement.style.scrollBehavior = 'auto'`);
     const TILE = 12000;
     const total = args.cover ? 900 : probe.height;
     const base = `${basename(input, '.html')}${accent ? '_' + accent.accent.slice(1) : ''}_${w}`;
@@ -230,7 +253,9 @@ for (const accent of args.motion ? [] : accents) {
     for (let y = 0, k = 1; y < total; y += TILE, k++) {
       const h = Math.min(TILE, total - y);
       await page('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
-      await evaluate(`window.scrollTo(0, ${y}); new Promise(r => setTimeout(r, 150))`);
+      await evaluate(`window.scrollTo({ top: ${y}, behavior: 'instant' }); new Promise(r => requestAnimationFrame(() => setTimeout(r, 150)))`);
+      const sy = await evaluate('Math.round(window.scrollY)');
+      if (Math.abs(sy - y) > 2) throw new Error(`조각 ${k}: ${y}px로 스크롤해야 하는데 ${sy}px에 멈춤`);
       const shot = await page('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       const file = k === 1 ? `${base}.png` : `${base}_${k}.png`;
       writeFileSync(join(outDir, file), Buffer.from(shot.data, 'base64'));
@@ -245,6 +270,8 @@ for (const accent of args.motion ? [] : accents) {
     if (!probe.font) lines.push('Pretendard 가 로드되지 않음');
     if (probe.brokenImgs.length) lines.push(`깨진 이미지: ${probe.brokenImgs.join(', ')}`);
     if (probe.smallCount) lines.push(`14px 미만 글자 ${probe.smallCount}곳: ${probe.small.join(', ')}`);
+    if (probe.svgOutCount) lines.push(`SVG 글자가 그림 밖으로 나감 ${probe.svgOutCount}곳: ${probe.svgOut.join(', ')}`);
+    if (probe.svgHitCount) lines.push(`SVG 글자 겹침 ${probe.svgHitCount}곳: ${probe.svgHit.join(', ')}`);
     if (lines.length) failed = true;
     report.push(`${lines.length ? '문제' : '통과'} ${name} (높이 ${probe.height}px)` + lines.map(l => `\n    - ${l}`).join(''));
   }

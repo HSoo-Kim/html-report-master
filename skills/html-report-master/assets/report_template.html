@@ -148,6 +148,12 @@ footer { padding: 50px 0 80px; color: var(--ink-3); font-size: 15px; }
 .fig { padding: 22px 26px; border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); overflow-x: auto; }
 .fig svg { display: block; width: 100%; height: auto; font-family: var(--font); }
 .fig figcaption { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+/* 그림 머리: 그림 번호 + 설명형 제목(무엇을 비교·예측했는지) → 결론 제목 → 읽는 법(축·색·기준선) */
+.fig-head { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.fig-kind { margin: 0 0 6px; color: var(--accent); font-size: 15px; font-weight: 700; }
+.fig-kind .fig-no { margin-right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; }
+.fig-title { margin: 0; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1.45; letter-spacing: -.01em; }
+.fig-desc { margin: 6px 0 0; color: var(--ink-2); font-size: 16px; line-height: 1.6; }
 figcaption .note, p .note, li .note { font-size: inherit; } /* 문장 안 출처는 둘러싼 글과 같은 크기 */
 .fig .cond { margin: 0 0 10px; color: var(--ink-3); font-size: 16px; }
 /* 단계 탭: 여러 단계로 진행되는 과정. 탭을 누르면 그림과 설명이 함께 바뀐다 */
