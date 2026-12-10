@@ -62,7 +62,7 @@
 | 그림 칸 | `.fig`, `.cond` | 직접 그린 SVG 차트·도식. 색은 `var(--data-*)`, 모든 그래프에 x축·y축 이름과 단위 필수 표기 |
 | 단계 탭 | `.stepper` | 여러 단계로 진행되는 과정. 탭마다 그림 하나와 설명 |
 | TeX 수식 · 기호 풀이 창 | `.eq-formula`, `.sym-chip`, `.sym-pop`, `.gloss-modal` | `scripts/render_tex.py` 정적 MathML + 수식 바로 아래 클릭형 기호 풀이(`×`/바깥 클릭/`Esc` 닫기) + 전역 기호·용어 사전 팝업 |
-| 압축 개념·지표·한계 부유 창 | `.term-tip`, `.tip-pop` | 압축 결론·전문 지표·물리 한계 표현에 인라인 클릭 트리거를 달아, 본문 분량을 늘리지 않고 계산·역할·물리 원인을 화면 내 부유 팝오버로 제공 |
+| 압축 개념·지표·코드 부유 창 | `.term-tip`, `.svg-metric-tip`, `.tip-pop`, `.tp-sec`, `.tp-formula`, `.tp-stat`, `.click-hint`, `.gloss-tabs` | 본문·표 행·표 헤더(`.term-tip`)와 SVG 차트 라벨(`.svg-metric-tip`, `?` 배지 `font-size ≥ 15.5px`) 전체에 일괄 연동해 「쉽게 풀어쓴 의미 · 수치·산출 정의 · 해석·실측」 3단 팝오버와 분류 탭 사전 제공 |
 | 계산 보기 | `details.calc` | 유도, 세부 수치, 설정값 |
 | 장 안 소목차 | `.subnav` | 하위 절이 많은 긴 장 |
 
@@ -74,6 +74,8 @@
 | 목록 안 작은 설명이 본문에 붙음 | `small { display:block }`으로 줄 분리 |
 | 데모 상단 바가 1240px 근처에서 넘침 | 미디어 쿼리로 버튼과 글자 축소 |
 | 표 칸 안 긴 연속 문자열(`YYYYMMDDHHMMSS000` 등)이 옆 열을 침범 | 의미 경계에 `&shy;`(소프트 하이픈) 삽입 + `.tbl td`에 `overflow-wrap: break-word` + `screenshot.mjs` 표 칸 넘침 검사로 차단 |
+| W3C MathML 인라인·블록 수식의 위·아래 첨자(`msup`/`msub`/`msubsup`)가 브라우저 기본 `0.71em` 축소로 `11–12px`가 되어 `14px` 검사 실패 | `report_template.html`에 `math msub/msup/msubsup > :nth-child(2|3) { font-size: 14px; }` 하한 보정 규칙 추가 |
+| 좁은 뷰포트에서 SVG `viewBox(980px)`가 `920px`로 축소되며 `?` 배지(`14px`)가 `13.1px`로 떨어지거나 팝오버가 라벨을 가림 | SVG `?` 배지 글자를 `font-size="15.5"` 이상으로 키우고, `.svg-metric-tip` 클릭 시 `?` 배지 우측(`qEl.getBoundingClientRect().right + 12`)에 팝오버 자동 정렬 |
 
 수정 뒤에는 1440px, 1240px, 900px 이하에서 스크린샷으로 배치를 다시 확인한다.
 
