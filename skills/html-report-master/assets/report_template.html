@@ -35,6 +35,17 @@ code { font-family: var(--mono); font-size: .88em; padding: 1px 6px; border-radi
 .toc-rail { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 28px 18px 24px 22px; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 18px; }
 .toc-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--ink); letter-spacing: -.02em; text-decoration: none; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .toc-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--accent); flex-shrink: 0; }
+/* 좌측 세로 목차 내부 돋보기 용어 검색창 (본문 상단 대신 세로 탭에 배치) */
+.toc-search { position: relative; }
+.toc-search-ico { position: absolute; left: 10px; top: 10px; color: var(--ink-3); pointer-events: none; }
+.toc-search-input { width: 100%; padding: 7px 10px 7px 32px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: 500 14px/1.35 var(--font); outline: none; }
+.toc-search-input:focus { border-color: var(--accent); background: var(--card); }
+.toc-search-res { margin-top: 6px; max-height: 260px; overflow-y: auto; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+.toc-search-res[hidden] { display: none; }
+.toc-search-item { width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 9px; border-radius: 8px; cursor: pointer; font: 600 14px/1.35 var(--font); color: var(--ink); }
+.toc-search-item:hover { background: var(--accent-soft); color: var(--accent); }
+.toc-search-item small { display: block; font-size: 14px; font-weight: 400; color: var(--ink-3); margin-top: 1px; }
+.toc-search-none { padding: 8px 10px; font-size: 14px; color: var(--ink-3); }
 .toc-label { font-size: 14px; font-weight: 700; color: var(--ink-3); letter-spacing: .02em; margin-bottom: 6px; padding-left: 10px; }
 .toc-nav { display: flex; flex-direction: column; gap: 4px; }
 .toc-link { display: grid; grid-template-columns: 24px 1fr; align-items: start; gap: 8px; padding: 9px 10px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 600; line-height: 1.38; border-left: 3px solid transparent; transition: background .15s, color .15s, border-color .15s; }
@@ -315,6 +326,11 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
 <div class="page-shell">
 <aside class="toc-rail" aria-label="보고서 세로 목차">
   <a href="#top" class="toc-brand"><span class="toc-dot"></span><span>보고서 제목</span></a>
+  <div class="toc-search">
+    <svg class="toc-search-ico" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><line x1="13.5" y1="13.5" x2="17.5" y2="17.5"/></svg>
+    <input type="search" id="toc-gloss-search" class="toc-search-input" placeholder="용어 · 지표 검색..." aria-label="좌측 세로 목차 용어 검색">
+    <div class="toc-search-res" id="toc-search-res" hidden></div>
+  </div>
   <div>
     <div class="toc-label">목차</div>
     <nav class="toc-nav">
@@ -604,6 +620,34 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
     document.getElementById('close-gloss-btn')?.addEventListener('click', closeG);
     gModal.addEventListener('click', e => { if (e.target === gModal) closeG(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && gModal.classList.contains('is-open')) closeG(); });
+    const tocSearch = document.getElementById('toc-gloss-search');
+    const tocRes = document.getElementById('toc-search-res');
+    if (tocSearch && tocRes) {
+      const openWithQuery = q => {
+        if (gSearch) gSearch.value = q;
+        renderGloss();
+        gModal.classList.add('is-open');
+        tocRes.hidden = true;
+      };
+      const renderTocRes = () => {
+        const q = tocSearch.value.trim().toLowerCase();
+        if (!q) { tocRes.hidden = true; tocRes.innerHTML = ''; return; }
+        const hits = Object.values(tipMap).filter(t => ((t.title || '') + ' ' + (t.tag || '') + ' ' + (t.body || '').replace(/<[^>]+>/g, ' ')).toLowerCase().includes(q));
+        if (!hits.length) {
+          tocRes.innerHTML = '<div class="toc-search-none">일치하는 용어가 없습니다.</div>';
+        } else {
+          tocRes.innerHTML = hits.slice(0, 8).map(t => `<button type="button" class="toc-search-item" data-q="${(t.title || '').replace(/"/g, '&quot;')}">${t.title || ''}<small>${t.tag || ''}</small></button>`).join('');
+          tocRes.querySelectorAll('.toc-search-item').forEach(b => b.addEventListener('click', () => openWithQuery(b.dataset.q)));
+        }
+        tocRes.hidden = false;
+      };
+      tocSearch.addEventListener('input', renderTocRes);
+      tocSearch.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && tocSearch.value.trim()) { e.preventDefault(); openWithQuery(tocSearch.value.trim()); }
+        if (e.key === 'Escape') { tocSearch.value = ''; tocRes.hidden = true; tocSearch.blur(); }
+      });
+      document.addEventListener('click', e => { if (!tocSearch.parentElement.contains(e.target)) tocRes.hidden = true; });
+    }
   }
 })();
 </script>
