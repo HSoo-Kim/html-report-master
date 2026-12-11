@@ -61,8 +61,8 @@
 | 그림 머리 | `.fig-head`, `.fig-kind`, `.fig-no`, `.fig-title`, `.fig-desc` | 결과 그림 위: `그림 N` + 설명형 제목(무엇을 비교·예측했는지) → 결론 제목 → 읽는 법(축·색·기준선). 짧은 도식은 아래 `figcaption`만 써도 된다 |
 | 그림 칸 | `.fig`, `.cond` | 직접 그린 SVG 차트·도식. 색은 `var(--data-*)`, 모든 그래프에 x축·y축 이름과 단위 필수 표기 |
 | 단계 탭 | `.stepper` | 여러 단계로 진행되는 과정. 탭마다 그림 하나와 설명 |
-| TeX 수식 · 기호 풀이 창 | `.eq-formula`, `.sym-chip`, `.sym-pop`, `.gloss-modal` | `scripts/render_tex.py` 정적 MathML + 수식 바로 아래 클릭형 기호 풀이(`×`/바깥 클릭/`Esc` 닫기) + 전역 기호·용어 사전 팝업 |
-| 압축 개념·지표·코드 부유 창 | `.term-tip`, `.svg-metric-tip`, `.tip-pop`, `.tp-sec`, `.tp-formula`, `.tp-stat`, `.click-hint`, `.gloss-tabs` | 본문·표 행·표 헤더(`.term-tip`)와 SVG 차트 라벨(`.svg-metric-tip`, `?` 배지 `font-size ≥ 15.5px`) 전체에 일괄 연동해 「쉽게 풀어쓴 의미 · 수치·산출 정의 · 해석·실측」 3단 팝오버와 분류 탭 사전 제공 |
+| TeX 수식 · 기호 풀이 창 | `.eq-formula`, `.sym-chip`, `.sym-pop`, `.gloss-modal`, `#gloss-search` | `scripts/render_tex.py` 정적 MathML + 수식 바로 아래 클릭형 기호 풀이(`×`/바깥 클릭/`Esc` 닫기) + 분류 탭·실시간 검색창(`#gloss-search`)이 포함된 전역 용어·지표 사전 모달 |
+| 압축 개념·지표·코드 부유 창 | `.term-tip`, `.svg-metric-tip`, `.tip-pop`, `.tp-sec`, `.tp-formula`, `.tp-stat`, `.click-hint`, `.gloss-tabs`, `.badge-std`, `.badge-int` | 본문·표 행·표 헤더(`.term-tip`)와 SVG 차트 라벨(`.svg-metric-tip`, `?` 배지 `font-size ≥ 15.5px`) 전체에 일괄 연동해 3단 팝오버·검색형 사전 제공. 표준 용어(`.badge-std`)와 내부 조작적 명칭(`.badge-int`) 시각 구분 |
 | 계산 보기 | `details.calc` | 유도, 세부 수치, 설정값 |
 | 장 안 소목차 | `.subnav` | 하위 절이 많은 긴 장 |
 

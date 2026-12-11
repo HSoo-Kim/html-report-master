@@ -254,9 +254,28 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
 .tp-lbl { font-size: 14px; font-weight: 800; color: var(--accent); margin-bottom: 3px; letter-spacing: -.01em; }
 .tp-formula { padding: 8px 11px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.54; color: var(--ink); }
 .tp-stat { margin-top: 7px; padding: 7px 11px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 14.5px; line-height: 1.48; }
+.gloss-modal { position: fixed; inset: 0; z-index: 95; display: none; place-items: center; padding: 20px; background: rgb(15 23 42 / .65); }
+.gloss-modal.is-open { display: grid; }
+.gloss-panel { width: min(820px, 96vw); max-height: 86vh; overflow-y: auto; padding: 24px 28px; border-radius: 16px; background: var(--card); box-shadow: 0 24px 60px rgb(0 0 0 / .30); }
+.gloss-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid var(--accent); margin-bottom: 4px; }
+.gloss-head h3 { margin: 0; color: var(--accent); }
+.gloss-close { border: 0; background: var(--bg); color: var(--ink-2); width: 32px; height: 32px; border-radius: 99px; font-size: 18px; font-weight: 700; cursor: pointer; }
 .gloss-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
 .gloss-tab { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); font: 700 14.5px/1.3 var(--font); cursor: pointer; }
 .gloss-tab.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gloss-search-wrap { margin: 10px 0 4px; }
+.gloss-search { width: 100%; padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: 500 15px/1.3 var(--font); outline: none; }
+.gloss-search:focus { border-color: var(--accent); background: var(--card); }
+.gloss-item { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.gloss-item:last-child { border-bottom: 0; }
+.gloss-item h4 { margin: 0 0 6px; font-size: 16.5px; color: var(--accent); }
+.gloss-item p { margin: 0 0 6px; font-size: 15px; color: var(--ink-2); line-height: 1.56; }
+.gloss-item p:last-child { margin-bottom: 0; }
+.gloss-empty { padding: 24px 8px; text-align: center; color: var(--ink-3); font-size: 15px; }
+/* 용어 출처 구분 배지: 표준 용어(.badge-std) vs 내부 조작적 명칭(.badge-int) */
+.badge-std, .badge-int { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.badge-std { background: var(--accent-soft); color: var(--accent); }
+.badge-int { background: var(--warn-soft); color: var(--warn); }
 /* 장 안 소목차: 하위 절이 넷 이상인 긴 장 */
 .subnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
 .subnav a { padding: 6px 12px; border-radius: 99px; background: var(--card); box-shadow: var(--shadow); color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
@@ -308,6 +327,7 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
   <div class="toc-foot">
     <div class="toc-prog-lbl"><span>읽기 진행률</span><span id="toc-pct">0%</span></div>
     <div class="toc-prog-track"><div class="toc-prog-fill" id="toc-prog-fill"></div></div>
+    <button type="button" class="toc-top-btn" id="open-gloss-btn" style="border:0;cursor:pointer;font-family:var(--font)">용어 · 지표 사전</button>
     <a href="#top" class="toc-top-btn">↑ 맨 위로</a>
   </div>
 </aside>
@@ -389,6 +409,25 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
     <button type="button" class="tp-close" id="tp-close" aria-label="설명 창 닫기">×</button>
   </div>
   <div class="tp-body" id="tp-body"></div>
+</div>
+<!-- 전역 용어 · 지표 검색 사전 모달 (window.REPORT_TIPS 연동) -->
+<div class="gloss-modal" id="gloss-modal" role="dialog" aria-modal="true" aria-label="용어 및 주행지표 사전">
+  <div class="gloss-panel">
+    <div class="gloss-head">
+      <h3>용어 · 지표 사전</h3>
+      <button type="button" class="gloss-close" id="close-gloss-btn" aria-label="사전 닫기">×</button>
+    </div>
+    <div class="gloss-tabs" role="tablist" aria-label="사전 분류">
+      <button type="button" class="gloss-tab is-on" data-gfilter="concept">핵심 개념</button>
+      <button type="button" class="gloss-tab" data-gfilter="metric">지표 정의</button>
+      <button type="button" class="gloss-tab" data-gfilter="situation">상황 · 코드</button>
+      <button type="button" class="gloss-tab" data-gfilter="all">전체 보기</button>
+    </div>
+    <div class="gloss-search-wrap">
+      <input type="search" id="gloss-search" class="gloss-search" placeholder="용어 · 지표 · 코드 검색..." aria-label="용어 검색">
+    </div>
+    <div id="gloss-list"></div>
+  </div>
 </div>
 <script>
 (() => {
@@ -524,6 +563,47 @@ details.calc code { font-family: var(--mono); font-size: 16px; }
     document.addEventListener('click', () => { if (!tipPop.hidden) closeTip(); });
     addEventListener('resize', () => { if (!tipPop.hidden && activeTipBtn) placeTip(activeTipBtn); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tipPop.hidden) closeTip(); });
+  }
+
+  // 전역 용어 · 지표 사전 모달 (분류 탭 + 실시간 키워드 검색)
+  const gModal = document.getElementById('gloss-modal');
+  const gList = document.getElementById('gloss-list');
+  const gSearch = document.getElementById('gloss-search');
+  if (gModal && gList) {
+    const tipMap = window.REPORT_TIPS || {};
+    let curFilter = 'concept';
+    const renderGloss = () => {
+      const q = (gSearch?.value || '').trim().toLowerCase();
+      const items = Object.values(tipMap).filter(t => {
+        const matchTab = curFilter === 'all' || q.length > 0 || t.group === curFilter;
+        if (!matchTab) return false;
+        if (!q) return true;
+        const plain = ((t.title || '') + ' ' + (t.tag || '') + ' ' + (t.body || '').replace(/<[^>]+>/g, ' ')).toLowerCase();
+        return plain.includes(q);
+      });
+      if (!items.length) {
+        gList.innerHTML = '<div class="gloss-empty">등록된 용어가 없거나 검색 결과가 없습니다.</div>';
+        return;
+      }
+      gList.innerHTML = items.map(t =>
+        `<div class="gloss-item"><h4>${t.title || ''} ${t.tag ? `<span class="badge-std" style="margin-left:6px">${t.tag}</span>` : ''}</h4>${t.body || ''}</div>`
+      ).join('');
+    };
+    renderGloss();
+    gModal.querySelectorAll('.gloss-tab').forEach(tab => tab.addEventListener('click', () => {
+      gModal.querySelectorAll('.gloss-tab').forEach(x => x.classList.remove('is-on'));
+      tab.classList.add('is-on');
+      curFilter = tab.dataset.gfilter;
+      if (gSearch) gSearch.value = '';
+      renderGloss();
+    }));
+    gSearch?.addEventListener('input', renderGloss);
+    const openG = () => { gModal.classList.add('is-open'); setTimeout(() => gSearch?.focus(), 60); };
+    const closeG = () => gModal.classList.remove('is-open');
+    document.getElementById('open-gloss-btn')?.addEventListener('click', openG);
+    document.getElementById('close-gloss-btn')?.addEventListener('click', closeG);
+    gModal.addEventListener('click', e => { if (e.target === gModal) closeG(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && gModal.classList.contains('is-open')) closeG(); });
   }
 })();
 </script>
